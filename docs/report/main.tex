@@ -103,15 +103,15 @@ python manage.py runserver
 \begin{figure}[htbp]
 \centering
 \begin{minipage}[t]{0.31\textwidth}
-  \centering\includegraphics[width=\linewidth,height=2.05in,keepaspectratio]{figs/01-home.jpg}
+  \centering\includegraphics[width=\linewidth,height=1.85in,keepaspectratio]{figs/01-home.jpg}
   \small（a）首页\par
 \end{minipage}\hfill
 \begin{minipage}[t]{0.31\textwidth}
-  \centering\includegraphics[width=\linewidth,height=2.05in,keepaspectratio]{figs/02-home-posts.jpg}
+  \centering\includegraphics[width=\linewidth,height=1.85in,keepaspectratio]{figs/02-home-posts.jpg}
   \small（b）文章列表\par
 \end{minipage}\hfill
 \begin{minipage}[t]{0.31\textwidth}
-  \centering\includegraphics[width=\linewidth,height=2.05in,keepaspectratio]{figs/03-post-detail.jpg}
+  \centering\includegraphics[width=\linewidth,height=1.85in,keepaspectratio]{figs/03-post-detail.jpg}
   \small（c）文章详情\par
 \end{minipage}
 \caption{Protected Blog 主要页面运行截图}
@@ -119,9 +119,7 @@ python manage.py runserver
 \end{figure}
 
 \section{分析与反思}
-实现将“是否登录”和“是否拥有对象”分成两层判断：装饰器阻止匿名写入，所有权比较阻止登录用户跨账号修改；只在表单中暴露标题与正文、由服务端设置作者，减少客户端篡改归属的可能。模型排序规则保证新文章优先展示；同一时间戳时以主键作为次级排序字段，结果仍然稳定。SQLite 和 Django Admin 降低了课程原型的运行与数据维护成本。
-
-当前实现使用开发服务器、调试模式和本地 SQLite，仅用于课程演示；配置中的开发密钥不能用于生产环境。上线前应将密钥移出源码、关闭调试、配置正式数据库与 HTTPS，并补充自动化权限测试。项目的 \texttt{blogs/tests.py} 目前仍是空测试占位文件，因此本报告如实区分了手工页面核对与自动化测试，不能将前者说成完整测试覆盖。后续可加入作者权限回归测试、分页、删除确认和富文本内容校验。此次实践表明，页面上隐藏编辑按钮只是交互提示，真正的对象权限必须在服务端的每个写入入口校验。
+身份认证与作者校验分别处理“是否登录”和“是否有权修改该文章”；作者由服务端写入，避免通过表单伪造。文章按时间倒序展示，同一时间以主键保证排序稳定。当前配置使用开发服务器、调试模式、本地 SQLite 和开发密钥，仅供演示；部署前应改用环境变量管理密钥、关闭调试并配置生产数据库与 HTTPS。\texttt{blogs/tests.py} 目前没有自动化测试，后续应补充作者权限回归用例，并可继续实现分页、删除确认和正文校验。
 
 \clearpage
 \begin{tikzpicture}[remember picture,overlay]\draw[thick] ($(current page.north west)+(2cm,-3cm)$) rectangle ($(current page.south east)+(-2cm,3.5cm)$);\end{tikzpicture}
