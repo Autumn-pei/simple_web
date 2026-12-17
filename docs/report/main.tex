@@ -1,0 +1,68 @@
+% 深圳大学实验报告：项目三 Web 开发（Django）
+\documentclass[a4paper,12pt]{article}
+\usepackage{fontspec}
+\usepackage{xeCJK}
+\setCJKmainfont{Noto Serif CJK SC}
+\usepackage{geometry}
+\geometry{left=1in,right=1in,top=0.85in,bottom=0.85in}
+\usepackage{longtable,graphicx,fancyhdr,tikz,verbatim,float,enumitem,xcolor,hyperref}
+\usetikzlibrary{calc,arrows.meta,positioning}
+\setlength{\parskip}{0.25em}
+\setlength{\parindent}{2em}
+\pagestyle{fancy}\fancyhf{}\fancyhead[L]{Python 程序设计 · 项目三 Web 开发}\fancyhead[R]{Protected Blog}\fancyfoot[C]{\thepage}
+\begin{document}
+\begin{titlepage}\centering\vspace*{1.1cm}
+{\Huge\textbf{深\ 圳\ 大\ 学\ 实\ 验\ 报\ 告}}\\[1.2cm]
+{\Large\textbf{课程名称}\quad\underline{\makebox[8cm][c]{Python 程序设计}}}\\[0.45cm]
+{\Large\textbf{项目名称}\quad\underline{\makebox[8cm][c]{项目三：Web 开发——受保护的博客}}}\\[0.45cm]
+{\Large\textbf{学\ 院}\quad\underline{\makebox[8cm][c]{人工智能学院}}}\\[0.45cm]
+{\Large\textbf{专\ 业}\quad\underline{\makebox[8cm][c]{请填写}}}\\[0.45cm]
+{\Large\textbf{指导教师}\quad\underline{\makebox[8cm][c]{舒婷}}}\\[0.45cm]
+{\Large\textbf{报告人}\quad\underline{\makebox[3cm][c]{请填写}}\quad\textbf{学号}\quad\underline{\makebox[3cm][c]{请填写}}}\\[0.45cm]
+{\Large\textbf{实验时间}\quad\underline{\makebox[8cm][c]{请填写}}}\\[0.45cm]
+{\Large\textbf{提交时间}\quad\underline{\makebox[8cm][c]{请填写}}}\\[1cm]
+\vfill {\Large\textbf{教务处制}}\end{titlepage}
+
+\section{实验目标与任务}
+本项目依据教材第 18--19 章的 Django Web 开发实践，构建名为 \texttt{Blog} 的项目和 \texttt{blogs} 应用。目标是完成文章数据建模、公开阅读、表单创建与编辑，并在扩展任务中加入用户认证和对象级权限。文章包含标题、正文、创建时间与作者；所有访客可以阅读，只有登录用户可以发布，且作者只能编辑自己的文章。
+
+\section{方法与实现}
+开发采用 Django MTV 结构、SQLite 持久化和 Django 内置认证。\texttt{BlogPost} 使用外键关联 Django 用户；模型默认按创建时间倒序排列。ModelForm 只暴露标题和正文，创建视图在保存时将作者赋为当前用户，避免由客户端提交作者字段。登录保护使用 \texttt{login\_required}。
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[node distance=1.2cm and 1.25cm,>=Latex,
+box/.style={draw=green!45!black,rounded corners,fill=green!4,minimum width=2.7cm,minimum height=0.9cm,align=center,font=\small}]
+\node[box] (browser) {访客 / 注册用户\\浏览、登录、提交表单};
+\node[box,right=of browser] (views) {URL 与视图\\公开读取 / 登录写入};
+\node[box,right=of views] (form) {ModelForm\\校验标题与正文};
+\node[box,below=of views] (model) {BlogPost 模型\\作者外键 / 创建时间};
+\node[box,right=of model] (db) {SQLite\\持久化文章};
+\node[box,left=of model] (auth) {Django Auth\\登录与所有权检查};
+\draw[->] (browser)--(views);\draw[->] (views)--(form);\draw[->] (form)|-(model);\draw[<->] (model)--(db);\draw[->] (auth)--(views);\draw[->] (views)--(browser);
+\end{tikzpicture}
+\caption{博客请求处理与权限控制流程}\end{figure}
+
+关键权限逻辑位于 \texttt{blogs/views.py}：编辑视图先读取文章，再比较 \texttt{post.owner\_id} 与当前用户编号；未通过校验时直接返回文章详情，不构造或验证编辑表单。管理员可在 Django Admin 管理文章，创建时为其指定作者。
+
+\section{运行环境与复现步骤}
+环境为 Python 3.9+、Django 4.2 和 SQLite。项目通过 \texttt{REQUIREMENTS.txt} 管理依赖。进入项目根目录依次执行：\texttt{python3 -m venv .venv}、激活虚拟环境、\texttt{python -m pip install -r REQUIREMENTS.txt}、\texttt{python manage.py migrate}、\texttt{python manage.py seed\_posts}、\texttt{python manage.py createsuperuser}，最后执行 \texttt{python manage.py runserver} 并访问 \texttt{http://127.0.0.1:8000/}。迁移创建数据库表；示例命令准备两篇可公开阅读的样例文章；超级用户密码由运行者交互设置，不写入仓库。
+
+\section{结果与证据}
+运行后首页显示两篇示例文章，并按时间倒序排列；访客可打开详情页。注册并登录后，导航栏提供写作入口，提交有效标题和正文后文章显示在首页。作者本人可在文章详情页进入编辑表单；其他账号直接访问相同编辑地址时会被重定向回详情页。管理后台位于 \texttt{/admin/}。
+
+可复现证据包括：终端启动输出、首页文章列表、登录后的新建表单、文章详情和另一账号访问编辑地址的结果。提交前请在本节末插入自己的运行截图，并确认截图不含密码或个人敏感数据。项目代码与目录说明见仓库 \texttt{README.md}。
+
+\section{分析与反思}
+本项目将“是否登录”和“是否拥有对象”分成两层判断：装饰器阻止匿名写入，所有权比较阻止登录用户跨账号修改。作者字段由服务端设置，不能通过表单伪造。SQLite 与 Django Admin 降低了部署和数据维护成本，适合课程规模的原型。
+
+当前实现使用开发服务器、调试模式和本地 SQLite，仅用于课程演示；上线前还需将密钥移出源码、关闭调试、配置正式数据库与 HTTPS，并补充自动化权限测试。下一步可加入分页、文章删除确认和富文本内容校验。此实践让我更清楚地认识到：功能可用之外，后端对象权限必须在每个修改入口落实。
+
+\newpage
+\begin{tikzpicture}[remember picture,overlay]\draw[thick] ($(current page.north west)+(2cm,-3cm)$) rectangle ($(current page.south east)+(-2cm,3.5cm)$);\end{tikzpicture}
+\vspace{1cm}\noindent\textbf{指导教师批阅意见：}\vspace{6cm}
+\noindent\textbf{成绩评定：}\vspace{2cm}\\[1cm]
+\hfill\textbf{指导教师签字：}\\[0.5cm]
+\hfill\textbf{年}\quad\textbf{月}\quad\textbf{日}
+\vspace{1cm}\noindent\textbf{备注：}
+\begin{tikzpicture}[remember picture,overlay]\node[anchor=north west,inner sep=0pt,text width=\dimexpr\paperwidth-4cm\relax] at ($(current page.south west)+(2cm,3.1cm)$) {\small\textbf{注：}报告内容可根据实际项目补充；教师批改时间按课程要求执行。};\end{tikzpicture}
+\end{document}
