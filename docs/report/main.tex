@@ -7,6 +7,8 @@
 \geometry{left=0.85in,right=0.85in,top=0.7in,bottom=0.7in}
 \usepackage{longtable,graphicx,fancyhdr,tikz,verbatim,float,enumitem,xcolor,hyperref}
 \usetikzlibrary{calc,arrows.meta,positioning}
+\setlength{\LTleft}{\fill}
+\setlength{\LTright}{\fill}
 \setlength{\parskip}{0.15em}
 \setlength{\parindent}{2em}
 \pagestyle{fancy}\fancyhf{}\fancyhead[L]{Python 程序设计 · Web 开发}\fancyhead[R]{Protected Blog}\fancyfoot[C]{\thepage}
@@ -29,6 +31,11 @@
 \section{方法与实现}
 开发采用 Django MTV 结构、SQLite 持久化和 Django 内置认证。\texttt{BlogPost} 的字段为 \texttt{title}（最多 200 字符）、\texttt{text}、自动生成的 \texttt{date\_added} 和指向用户表的 \texttt{owner} 外键；模型默认按时间倒序排列，同一时间以主键倒序作为稳定顺序。ModelForm 只暴露标题和正文，创建视图在保存时将作者赋为当前用户，避免客户端伪造作者。创建和编辑视图使用 \texttt{login\_required}；编辑视图先读取目标文章并比较作者编号，所有权检查通过后才创建或处理表单。
 
+\subsection{数据模型与页面请求}
+文章与用户之间是一对多关系：一个用户可以发布多篇文章，每篇文章只记录一个作者。\texttt{owner} 使用用户模型外键，用户删除时关联文章随之删除；这保证文章不会留下无法识别的作者记录。\texttt{date\_added} 由数据库对象创建时自动填写，普通表单不提供修改时间的入口。将默认排序写在模型的 \texttt{Meta.ordering} 中，使首页查询和其他复用该模型的页面都遵循相同顺序。
+
+用户访问首页时，根路由调用文章列表视图，视图从数据库取得文章集合并交给模板循环渲染；选择标题后，详情路由携带文章主键，视图查找记录并呈现正文、作者和时间。新建和编辑页面则复用同一类模型表单：GET 请求负责显示空表单或当前文章内容，POST 请求负责绑定提交数据并进行字段校验。校验失败时保留用户输入并显示错误；校验成功后保存模型并跳转详情页。这种请求分工让模板负责展示、表单负责输入校验、视图负责权限和流程、模型负责数据结构与持久化。
+
 \begin{figure}[H]\centering
 \begin{tikzpicture}[node distance=1.2cm and 1.25cm,>=Latex,
 box/.style={draw=green!45!black,rounded corners,fill=green!4,minimum width=2.7cm,minimum height=0.9cm,align=center,font=\small}]
@@ -43,6 +50,26 @@ box/.style={draw=green!45!black,rounded corners,fill=green!4,minimum width=2.7cm
 \caption{博客请求处理与权限控制流程}\label{fig:architecture}\end{figure}
 
 如图 \ref{fig:architecture} 所示，页面请求由 URL 路由到视图，再由表单与模型完成校验和持久化。关键权限逻辑位于 \texttt{blogs/views.py}：编辑视图先读取文章，再比较 \texttt{post.owner\_id} 与当前用户编号；未通过校验时重定向至文章详情，不构造或验证编辑表单。管理员可在 Django Admin 管理文章，创建时为其指定作者。需求与代码位置对应关系见表 \ref{tab:requirement-map}。
+
+这一顺序同时覆盖浏览器页面和直接构造的请求。仅在模板中隐藏“编辑”链接不足以保护数据，因为其他用户仍可能猜到文章编号并直接请求编辑地址；真正的检查必须放在服务端视图中。当前实现先获取目标文章，再核对作者，然后才判断 GET/POST 并绑定表单。权限判断不通过时，提交内容不会进入表单验证或保存过程。新建文章也采用相同的服务端原则：作者取自当前认证会话，而不是来自用户可修改的表单字段。
+
+下面两段代码分别说明作者赋值与编辑授权的关键位置。创建表单不接收作者字段，只有验证通过后才保存模型：
+\begin{center}\small
+\begin{verbatim}
+post = form.save(commit=False)
+post.owner = request.user
+post.save()
+\end{verbatim}
+\end{center}
+编辑视图先按主键取得文章，再比较外键编号；这段检查必须位于表单绑定和校验之前：
+\begin{center}\small
+\begin{verbatim}
+post = get_object_or_404(BlogPost, pk=pk)
+if post.owner_id != request.user.id:
+    return redirect("post_detail", pk=post.pk)
+\end{verbatim}
+\end{center}
+前一段保证新文章作者由服务端确定，后一段保证只有作者本人能够修改记录。两处分别防止“伪造作者”和“越权编辑”，共同落实 Protected Blog 的核心要求。
 
 \small
 \begin{longtable}{p{2.5cm}p{3.1cm}p{8.7cm}}
@@ -78,6 +105,8 @@ python manage.py runserver
 \end{verbatim}
 在浏览器访问 \texttt{http://127.0.0.1:8000/}。迁移创建数据表；\texttt{seed\_posts} 通过 \texttt{get\_or\_create} 创建两篇作者为 \texttt{editor} 的示例文章，重复执行不会重复插入。该示例账号没有可用密码；若要登录发文，应先注册普通用户或在后台设置账号。超级用户通过交互命令创建，密码不写入仓库。数据库 \texttt{db.sqlite3} 已加入忽略规则，因此全新克隆后需要执行迁移和示例数据命令。
 
+运行时的操作顺序是先启动开发服务器，再打开首页检查文章列表。选择一篇文章进入详情页，可以核对标题、正文、作者和创建时间；之后通过注册页面创建普通用户并登录，进入新建页面提交标题和正文。新文章保存后会返回详情页，首页列表也会依据时间排序更新。退出后仍可查看公开页面；未登录尝试打开创建地址时，Django 会将请求引导到登录页面。管理员后台与普通用户前台是两种不同入口：前者用于管理账户及文章，后者用于按作者权限发布和编辑。
+
 \section{结果与证据}
 运行结果按用户身份整理见表 \ref{tab:behavior-check}。本机浏览器页面可正常显示首页、文章列表和文章详情；截图见图 \ref{fig:blog-pages}。首页截图中有 4 篇文章：其中 2 篇来自管理员后台创建，另外 2 篇为本地示例数据；全新克隆后执行 \texttt{seed\_posts} 会得到其中的 2 篇示例文章。该差异来自本机数据库不随仓库提交，避免把个人运行数据误当作初始化数据。
 
@@ -99,6 +128,8 @@ python manage.py runserver
 \normalsize
 
 核对依据为本机页面运行结果、文章表单操作流程及视图权限逻辑检查；项目当前没有自动化测试用例，后续可把表中的身份场景补充到 \texttt{blogs/tests.py}。
+
+表中的核对场景分别对应公开读取、登录限制、文章创建、作者编辑、越权拦截和管理员管理。检查权限时，不能只看是否出现编辑按钮，还要关注请求结果及数据库中的原文是否保持不变。对于另一位已登录用户，应尝试直接打开作者的编辑 URL；视图按作者编号拒绝请求并返回详情页。该核验方式能够发现仅依靠前端隐藏入口所造成的安全缺口。当前报告记录了页面运行截图和代码逻辑依据；匿名、作者、非作者三类权限回归仍建议以后加入自动化测试，避免代码调整后权限行为发生变化。
 
 \begin{figure}[htbp]
 \centering
@@ -124,6 +155,8 @@ python manage.py runserver
 公开列表和详情无需登录，符合“所有文章公开可读”的要求；写入能力则分别受登录状态和文章归属约束。时间倒序让新文章优先展示，主键排序使同一时间的顺序稳定。当前实现还没有自动化测试用例，本文所列身份场景应作为后续回归测试的基础，尤其需要覆盖匿名用户、作者本人和其他登录用户三类请求，并检查被拒绝后数据库内容未变化。
 
 本项目使用 Django 开发服务器、调试模式、本地 SQLite 和开发密钥，适合课程演示，不适合直接部署到公网。部署前应使用环境变量管理密钥、关闭调试模式、配置生产数据库与 HTTPS，并为用户输入和权限行为增加自动化测试。功能上还可补充分页、删除确认、空列表提示和正文校验；这些改进可以提升文章数量增加后的可用性，同时保持现有的作者权限规则。
+
+通过本次实现可以看到，完成一个小型动态网站并非只需编写模板：数据模型决定信息如何保存，URL 决定请求如何定位，视图组织流程并落实权限，表单在写入前验证用户输入，模板再呈现最终结果。若其中任一层缺少相应职责，页面可能可以展示，却无法可靠地管理数据或保护作者内容。后续开发应优先补上权限回归测试和分页，再考虑删除、富文本与内容审核；在每一步保留可重复的核对过程，能够让功能扩展仍符合“公开阅读、登录写入、作者修改”的核心规则。
 
 \clearpage
 \begin{tikzpicture}[remember picture,overlay]\draw[thick] ($(current page.north west)+(2cm,-3cm)$) rectangle ($(current page.south east)+(-2cm,3.5cm)$);\end{tikzpicture}
