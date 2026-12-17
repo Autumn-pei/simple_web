@@ -16,7 +16,7 @@
 {\Large\textbf{课程名称}\quad\underline{\makebox[8cm][c]{Python 程序设计}}}\\[0.45cm]
 {\Large\textbf{项目名称}\quad\underline{\makebox[8cm][c]{项目三：Web 开发——受保护的博客}}}\\[0.45cm]
 {\Large\textbf{学\ 院}\quad\underline{\makebox[8cm][c]{人工智能学院}}}\\[0.45cm]
-{\Large\textbf{专\ 业}\quad\underline{\makebox[8cm][c]{请填写}}}\\[0.45cm]
+{\Large\textbf{专\ 业}\quad\underline{\makebox[8cm][c]{人工智能}}}\\[0.45cm]
 {\Large\textbf{指导教师}\quad\underline{\makebox[8cm][c]{舒婷}}}\\[0.45cm]
 {\Large\textbf{报告人}\quad\underline{\makebox[3cm][c]{裴曼秋}}\quad\textbf{学号}\quad\underline{\makebox[3cm][c]{2025681082}}}\\[0.45cm]
 {\Large\textbf{实验时间}\quad\underline{\makebox[8cm][c]{2026.12.10--2026.12.17}}}\\[0.45cm]
@@ -24,10 +24,10 @@
 \vfill {\Large\textbf{教务处制}}\end{titlepage}
 
 \section{实验目标与任务}
-本项目依据教材第 18--19 章的 Django Web 开发实践，构建名为 \texttt{Blog} 的项目和 \texttt{blogs} 应用。目标是完成文章数据建模、公开阅读、表单创建与编辑，并在扩展任务中加入用户认证和对象级权限。文章包含标题、正文、创建时间与作者；所有访客可以阅读，只有登录用户可以发布，且作者只能编辑自己的文章。
+本项目对应教材第 19 章的 Django Web 开发实践，包含 19-1“Blog”和 19-5“Protected Blog”两项任务。基础任务要求建立 \texttt{Blog} 项目、\texttt{blogs} 应用和 \texttt{BlogPost} 模型，提供文章列表、详情、新建和编辑页面；扩展任务要求为文章记录作者，允许所有访客阅读，并限制只有登录用户可以发布、只有文章作者可以编辑。项目据此实现数据模型、表单、URL、视图、模板和管理员后台。
 
 \section{方法与实现}
-开发采用 Django MTV 结构、SQLite 持久化和 Django 内置认证。\texttt{BlogPost} 使用外键关联 Django 用户；模型默认按创建时间倒序排列。ModelForm 只暴露标题和正文，创建视图在保存时将作者赋为当前用户，避免由客户端提交作者字段。登录保护使用 \texttt{login\_required}。
+开发采用 Django MTV 结构、SQLite 持久化和 Django 内置认证。\texttt{BlogPost} 的字段为 \texttt{title}（最多 200 字符）、\texttt{text}、自动生成的 \texttt{date\_added} 和指向用户表的 \texttt{owner} 外键；模型默认按时间倒序排列，同一时间以主键倒序作为稳定顺序。ModelForm 只暴露标题和正文，创建视图在保存时将作者赋为当前用户，避免客户端伪造作者。创建和编辑视图使用 \texttt{login\_required}；编辑视图先读取目标文章并比较作者编号，所有权检查通过后才创建或处理表单。
 
 \begin{figure}[H]\centering
 \begin{tikzpicture}[node distance=1.2cm and 1.25cm,>=Latex,
@@ -40,40 +40,97 @@ box/.style={draw=green!45!black,rounded corners,fill=green!4,minimum width=2.7cm
 \node[box,left=of model] (auth) {Django Auth\\登录与所有权检查};
 \draw[->] (browser)--(views);\draw[->] (views)--(form);\draw[->] (form)|-(model);\draw[<->] (model)--(db);\draw[->] (auth)--(views);\draw[->] (views)--(browser);
 \end{tikzpicture}
-\caption{博客请求处理与权限控制流程}\end{figure}
+\caption{博客请求处理与权限控制流程}\label{fig:architecture}\end{figure}
 
-关键权限逻辑位于 \texttt{blogs/views.py}：编辑视图先读取文章，再比较 \texttt{post.owner\_id} 与当前用户编号；未通过校验时直接返回文章详情，不构造或验证编辑表单。管理员可在 Django Admin 管理文章，创建时为其指定作者。
+如图 \ref{fig:architecture} 所示，页面请求由 URL 路由到视图，再由表单与模型完成校验和持久化。关键权限逻辑位于 \texttt{blogs/views.py}：编辑视图先读取文章，再比较 \texttt{post.owner\_id} 与当前用户编号；未通过校验时重定向至文章详情，不构造或验证编辑表单。管理员可在 Django Admin 管理文章，创建时为其指定作者。需求与代码位置对应关系见表 \ref{tab:requirement-map}。
+
+\begin{longtable}{p{2.7cm}p{3.3cm}p{8.5cm}}
+\caption{课程要求与实现位置对应表}\label{tab:requirement-map}\\
+\hline
+\textbf{要求} & \textbf{实现文件} & \textbf{实现说明与检查方式}\\\hline
+\endfirsthead
+\hline\textbf{要求} & \textbf{实现文件} & \textbf{实现说明与检查方式}\\\hline
+\endhead
+文章字段与作者关联 & \texttt{blogs/models.py} & 标题、正文、自动添加时间、用户外键；管理员文章列表显示作者和时间。\\
+公开阅读与时间排序 & \texttt{blogs/views.py}、\texttt{blogs/templates/blogs/} & 首页和详情视图没有登录限制；首页按模型排序显示文章。以未登录窗口访问首页和文章详情即可检查。\\
+创建、编辑表单 & \texttt{blogs/forms.py}、\texttt{blogs/views.py} & ModelForm 接收标题和正文；登录用户可新建文章，作者可对自己的文章提交修改。\\
+登录与注册 & \texttt{blogs/urls.py}、\texttt{templates/registration/} & 使用 Django 登录视图和用户注册表单；未登录访问写入页面会转到登录页。\\
+作者级编辑权限 & \texttt{blogs/views.py} & 在编辑 GET/POST 处理之前核验文章作者；其他登录用户不能编辑该文章。\\
+后台维护 & \texttt{blogs/admin.py}、\texttt{Blog/urls.py} & 超级用户从 \texttt{/admin/} 创建或管理文章，并为后台新文章选择作者。\\\hline
+\end{longtable}
+
+项目仓库：\url{https://github.com/Autumn-pei/simple_web}。关键目录如下，数据库文件 \texttt{db.sqlite3} 为本地生成文件，不提交到仓库：
+\begin{verbatim}
+Blog/
+|-- Blog/                 项目设置与根 URL
+|-- blogs/                模型、表单、视图、路由、Admin、迁移
+|   |-- management/       可重复执行的示例文章命令
+|   |-- templates/blogs/  首页、详情、文章表单模板
+|   `-- static/blogs/     页面样式
+|-- templates/registration/ 登录与注册模板
+|-- docs/report/          报告源文件与截图
+|-- manage.py
+`-- REQUIREMENTS.txt
+\end{verbatim}
 
 \section{运行环境与复现步骤}
-环境为 Python 3.9+、Django 4.2 和 SQLite。项目通过 \texttt{REQUIREMENTS.txt} 管理依赖。进入项目根目录依次执行：\texttt{python3 -m venv .venv}、激活虚拟环境、\texttt{python -m pip install -r REQUIREMENTS.txt}、\texttt{python manage.py migrate}、\texttt{python manage.py seed\_posts}、\texttt{python manage.py createsuperuser}，最后执行 \texttt{python manage.py runserver} 并访问 \texttt{http://127.0.0.1:8000/}。迁移创建数据库表；示例命令准备两篇可公开阅读的样例文章；超级用户密码由运行者交互设置，不写入仓库。
+本次运行环境为 macOS、Python 3.9.6、Django 4.2.30 和 SQLite 3.51.0；依赖版本范围记录在 \texttt{REQUIREMENTS.txt}。从仓库根目录执行以下命令可重建环境（macOS/Linux 激活命令如下；Windows PowerShell 激活命令为 \verb|.venv\Scripts\Activate.ps1|）：
+\begin{verbatim}
+python3 -m venv .venv
+# macOS / Linux
+source .venv/bin/activate
+# Windows PowerShell: .venv\Scripts\Activate.ps1
+python -m pip install -r REQUIREMENTS.txt
+python manage.py migrate
+python manage.py seed_posts
+python manage.py createsuperuser
+python manage.py runserver
+\end{verbatim}
+在浏览器访问 \texttt{http://127.0.0.1:8000/}。迁移创建数据表；\texttt{seed\_posts} 通过 \texttt{get\_or\_create} 创建两篇作者为 \texttt{editor} 的示例文章，重复执行不会重复插入。该示例账号没有可用密码；若要登录发文，应先注册普通用户或在后台设置账号。超级用户通过交互命令创建，密码不写入仓库。数据库 \texttt{db.sqlite3} 已加入忽略规则，因此全新克隆后需要执行迁移和示例数据命令。
 
 \section{结果与证据}
-运行后首页显示文章列表，并按时间倒序排列；访客可打开详情页。注册并登录后，导航栏提供写作入口，提交有效标题和正文后文章显示在首页。作者本人可在文章详情页进入编辑表单；其他账号直接访问相同编辑地址时会被重定向回详情页。管理后台位于 \texttt{/admin/}。
+运行结果按用户身份整理见表 \ref{tab:behavior-check}。本机浏览器页面可正常显示首页、文章列表和文章详情；截图见图 \ref{fig:blog-pages}。首页截图中有 4 篇文章：其中 2 篇来自管理员后台创建，另外 2 篇为本地示例数据；全新克隆后执行 \texttt{seed\_posts} 会得到其中的 2 篇示例文章。该差异来自本机数据库不随仓库提交，避免把个人运行数据误当作初始化数据。
 
-项目运行截图见下页：分别展示博客首页、按时间倒序排列的文章列表和文章详情页。项目代码与目录说明见仓库 \texttt{README.md}。
+\begin{longtable}{p{2.7cm}p{3.1cm}p{8.7cm}}
+\caption{功能与权限核对表}\label{tab:behavior-check}\\
+\hline
+\textbf{身份/前置条件} & \textbf{操作路径} & \textbf{预期行为与实现依据}\\\hline
+\endfirsthead
+\hline\textbf{身份/前置条件} & \textbf{操作路径} & \textbf{预期行为与实现依据}\\\hline
+\endhead
+访客，未登录 & \texttt{/}、\texttt{/posts/<id>/} & 可浏览文章列表和详情；两个读取视图不要求登录。\\
+访客，未登录 & \texttt{/posts/new/} & 被登录保护引导至登录页；创建视图只允许认证用户访问。\\
+已登录用户 & 注册/登录后新建文章 & 标题、正文经 ModelForm 校验；保存时作者由服务端设置为当前用户。\\
+文章作者 & 访问自己的 \texttt{/posts/<id>/edit/} & 可看到预填充表单，提交后更新原文章。\\
+另一已登录用户 & 访问他人文章的编辑地址 & 所有权检查在表单处理之前执行；请求重定向到该文章详情，不能更改内容。\\
+超级用户 & \texttt{/admin/} & 可在后台管理文章及作者；该入口用于管理，不替代前台作者权限判断。\\\hline
+\end{longtable}
+
+核对依据为本机页面运行结果、文章表单操作流程及视图权限逻辑检查；项目当前没有自动化测试用例，后续可把表中的身份场景补充到 \texttt{blogs/tests.py}。
 
 \clearpage
 \section*{运行截图}
 \begin{figure}[H]
 \centering
 \begin{minipage}[t]{0.48\textwidth}
-  \centering\includegraphics[width=\linewidth,height=3.35in,keepaspectratio]{figs/01-home.jpg}
-  \caption*{图：博客首页}
+  \centering\includegraphics[width=\linewidth,height=3.15in,keepaspectratio]{figs/01-home.jpg}
+  \small（a）博客首页\par
 \end{minipage}\hfill
 \begin{minipage}[t]{0.48\textwidth}
-  \centering\includegraphics[width=\linewidth,height=3.35in,keepaspectratio]{figs/02-home-posts.jpg}
-  \caption*{图：文章列表}
+  \centering\includegraphics[width=\linewidth,height=3.15in,keepaspectratio]{figs/02-home-posts.jpg}
+  \small（b）按时间倒序的文章列表\par
 \end{minipage}
 
-\vspace{0.35in}
-\includegraphics[width=0.48\textwidth,height=3.35in,keepaspectratio]{figs/03-post-detail.jpg}
-\caption*{图：文章详情页}
+\vspace{0.25in}
+\includegraphics[width=0.42\textwidth,height=3.15in,keepaspectratio]{figs/03-post-detail.jpg}
+\caption{Protected Blog 主要页面运行截图}
+\label{fig:blog-pages}
 \end{figure}
 
 \section{分析与反思}
-本项目将“是否登录”和“是否拥有对象”分成两层判断：装饰器阻止匿名写入，所有权比较阻止登录用户跨账号修改。作者字段由服务端设置，不能通过表单伪造。SQLite 与 Django Admin 降低了部署和数据维护成本，适合课程规模的原型。
+实现将“是否登录”和“是否拥有对象”分成两层判断：装饰器阻止匿名写入，所有权比较阻止登录用户跨账号修改；只在表单中暴露标题与正文、由服务端设置作者，减少客户端篡改归属的可能。模型排序规则保证新文章优先展示；同一时间戳时以主键作为次级排序字段，结果仍然稳定。SQLite 和 Django Admin 降低了课程原型的运行与数据维护成本。
 
-当前实现使用开发服务器、调试模式和本地 SQLite，仅用于课程演示；上线前还需将密钥移出源码、关闭调试、配置正式数据库与 HTTPS，并补充自动化权限测试。下一步可加入分页、文章删除确认和富文本内容校验。此实践让我更清楚地认识到：功能可用之外，后端对象权限必须在每个修改入口落实。
+当前实现使用开发服务器、调试模式和本地 SQLite，仅用于课程演示；配置中的开发密钥不能用于生产环境。上线前应将密钥移出源码、关闭调试、配置正式数据库与 HTTPS，并补充自动化权限测试。项目的 \texttt{blogs/tests.py} 目前仍是空测试占位文件，因此本报告如实区分了手工页面核对与自动化测试，不能将前者说成完整测试覆盖。后续可加入作者权限回归测试、分页、删除确认和富文本内容校验。此次实践表明，页面上隐藏编辑按钮只是交互提示，真正的对象权限必须在服务端的每个写入入口校验。
 
 \newpage
 \begin{tikzpicture}[remember picture,overlay]\draw[thick] ($(current page.north west)+(2cm,-3cm)$) rectangle ($(current page.south east)+(-2cm,3.5cm)$);\end{tikzpicture}

@@ -2,6 +2,8 @@
 
 一个基于 Django 的轻量博客。访客可浏览所有公开文章；注册用户可发布文章并编辑自己发布的文章。项目包含 Django Admin 管理后台、SQLite 数据库和中文响应式页面。
 
+仓库地址：[Autumn-pei/simple_web](https://github.com/Autumn-pei/simple_web)。
+
 ## 功能
 
 - 首页按最新发布时间倒序显示所有文章，详情页对所有访客开放。
@@ -39,7 +41,7 @@ python manage.py runserver
 1. 在首页阅读示例文章；点击标题可进入公开详情页。
 2. 点击“注册”创建普通账号，登录后点“写文章”提交标题和正文。
 3. 文章详情页只有作者本人会看到编辑入口。尝试用另一账号访问 `/posts/<文章编号>/edit/`，请求会被拒绝并返回详情页。
-4. 管理员可在 `/admin/` 创建文章；新增文章时选择作者。若使用 `seed_posts` 生成的示例文章，其账号 `editor` 没有可登录密码，管理员可在后台将文章作者改为自己的账号。
+4. 管理员可在 `/admin/` 创建文章；新增文章时选择作者。若使用 `seed_posts` 生成的示例文章，其账号 `editor` 没有可登录密码；注册普通账号后发文，或通过管理员在后台为文章指定有效作者。
 
 ## 目录
 
@@ -48,10 +50,11 @@ Blog/
 ├── Blog/                  # 项目配置、顶层 URL、ASGI/WSGI 入口
 ├── blogs/                 # 文章模型、表单、视图、路由、Admin、迁移
 │   ├── management/         # 示例数据命令
+│   ├── migrations/         # 数据库迁移
 │   ├── templates/blogs/    # 首页、详情、编辑表单
 │   └── static/blogs/       # 页面样式
 ├── templates/registration/ # 登录、注册模板
-├── docs/report/main.tex    # 实验报告（XeLaTeX）
+├── docs/report/            # 实验报告 main.tex 与 figs/截图
 ├── manage.py
 └── REQUIREMENTS.txt
 ```
@@ -62,4 +65,4 @@ Blog/
 
 ## 报告
 
-报告 LaTeX 源文件位于 `docs/report/main.tex`。将 `docs/report/` 文件夹上传 Overleaf，并选择 **XeLaTeX** 编译。报告封面已填写报告人、学号和实验/提交日期；专业字段仍需按本人信息补充。
+报告 LaTeX 源文件位于 `docs/report/main.tex`。将整个 `docs/report/` 文件夹上传 Overleaf，并选择 **XeLaTeX** 编译。封面已填写报告人、学号、专业、实验时间和提交日期；截图保存在 `docs/report/figs/`。报告对初始化的两篇示例文章与本地截图中的额外后台文章作了说明。
