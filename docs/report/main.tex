@@ -4,17 +4,17 @@
 \usepackage{xeCJK}
 \setCJKmainfont{Noto Serif CJK SC}
 \usepackage{geometry}
-\geometry{left=1in,right=1in,top=0.85in,bottom=0.85in}
+\geometry{left=0.85in,right=0.85in,top=0.7in,bottom=0.7in}
 \usepackage{longtable,graphicx,fancyhdr,tikz,verbatim,float,enumitem,xcolor,hyperref}
 \usetikzlibrary{calc,arrows.meta,positioning}
-\setlength{\parskip}{0.25em}
+\setlength{\parskip}{0.15em}
 \setlength{\parindent}{2em}
-\pagestyle{fancy}\fancyhf{}\fancyhead[L]{Python 程序设计 · 项目三 Web 开发}\fancyhead[R]{Protected Blog}\fancyfoot[C]{\thepage}
+\pagestyle{fancy}\fancyhf{}\fancyhead[L]{Python 程序设计 · Web 开发}\fancyhead[R]{Protected Blog}\fancyfoot[C]{\thepage}
 \begin{document}
 \begin{titlepage}\centering\vspace*{1.1cm}
 {\Huge\textbf{深\ 圳\ 大\ 学\ 实\ 验\ 报\ 告}}\\[1.2cm]
 {\Large\textbf{课程名称}\quad\underline{\makebox[8cm][c]{Python 程序设计}}}\\[0.45cm]
-{\Large\textbf{项目名称}\quad\underline{\makebox[8cm][c]{项目三：Web 开发——受保护的博客}}}\\[0.45cm]
+{\Large\textbf{项目名称}\quad\underline{\makebox[8cm][c]{Web 开发——受保护的博客}}}\\[0.45cm]
 {\Large\textbf{学\ 院}\quad\underline{\makebox[8cm][c]{人工智能学院}}}\\[0.45cm]
 {\Large\textbf{专\ 业}\quad\underline{\makebox[8cm][c]{人工智能}}}\\[0.45cm]
 {\Large\textbf{指导教师}\quad\underline{\makebox[8cm][c]{舒婷}}}\\[0.45cm]
@@ -44,7 +44,8 @@ box/.style={draw=green!45!black,rounded corners,fill=green!4,minimum width=2.7cm
 
 如图 \ref{fig:architecture} 所示，页面请求由 URL 路由到视图，再由表单与模型完成校验和持久化。关键权限逻辑位于 \texttt{blogs/views.py}：编辑视图先读取文章，再比较 \texttt{post.owner\_id} 与当前用户编号；未通过校验时重定向至文章详情，不构造或验证编辑表单。管理员可在 Django Admin 管理文章，创建时为其指定作者。需求与代码位置对应关系见表 \ref{tab:requirement-map}。
 
-\begin{longtable}{p{2.7cm}p{3.3cm}p{8.5cm}}
+\small
+\begin{longtable}{p{2.5cm}p{3.1cm}p{8.7cm}}
 \caption{课程要求与实现位置对应表}\label{tab:requirement-map}\\
 \hline
 \textbf{要求} & \textbf{实现文件} & \textbf{实现说明与检查方式}\\\hline
@@ -58,20 +59,9 @@ box/.style={draw=green!45!black,rounded corners,fill=green!4,minimum width=2.7cm
 作者级编辑权限 & \texttt{blogs/views.py} & 在编辑 GET/POST 处理之前核验文章作者；其他登录用户不能编辑该文章。\\
 后台维护 & \texttt{blogs/admin.py}、\texttt{Blog/urls.py} & 超级用户从 \texttt{/admin/} 创建或管理文章，并为后台新文章选择作者。\\\hline
 \end{longtable}
+\normalsize
 
-项目仓库：\url{https://github.com/Autumn-pei/simple_web}。关键目录如下，数据库文件 \texttt{db.sqlite3} 为本地生成文件，不提交到仓库：
-\begin{verbatim}
-Blog/
-|-- Blog/                 项目设置与根 URL
-|-- blogs/                模型、表单、视图、路由、Admin、迁移
-|   |-- management/       可重复执行的示例文章命令
-|   |-- templates/blogs/  首页、详情、文章表单模板
-|   `-- static/blogs/     页面样式
-|-- templates/registration/ 登录与注册模板
-|-- docs/report/          报告源文件与截图
-|-- manage.py
-`-- REQUIREMENTS.txt
-\end{verbatim}
+项目仓库：\url{https://github.com/Autumn-pei/simple_web}。目录结构为 \texttt{Blog/}（项目配置与根路由）、\texttt{blogs/}（模型、表单、视图、路由、后台和迁移）、\texttt{templates/}（认证页面）、\texttt{blogs/templates/}（博客页面）、\texttt{blogs/static/}（样式）和 \texttt{docs/report/}（报告与截图）。数据库文件 \texttt{db.sqlite3} 为本地生成文件，不提交到仓库。
 
 \section{运行环境与复现步骤}
 本次运行环境为 macOS、Python 3.9.6、Django 4.2.30 和 SQLite 3.51.0；依赖版本范围记录在 \texttt{REQUIREMENTS.txt}。从仓库根目录执行以下命令可重建环境（macOS/Linux 激活命令如下；Windows PowerShell 激活命令为 \verb|.venv\Scripts\Activate.ps1|）：
@@ -91,7 +81,8 @@ python manage.py runserver
 \section{结果与证据}
 运行结果按用户身份整理见表 \ref{tab:behavior-check}。本机浏览器页面可正常显示首页、文章列表和文章详情；截图见图 \ref{fig:blog-pages}。首页截图中有 4 篇文章：其中 2 篇来自管理员后台创建，另外 2 篇为本地示例数据；全新克隆后执行 \texttt{seed\_posts} 会得到其中的 2 篇示例文章。该差异来自本机数据库不随仓库提交，避免把个人运行数据误当作初始化数据。
 
-\begin{longtable}{p{2.7cm}p{3.1cm}p{8.7cm}}
+\small
+\begin{longtable}{p{2.5cm}p{2.8cm}p{9cm}}
 \caption{功能与权限核对表}\label{tab:behavior-check}\\
 \hline
 \textbf{身份/前置条件} & \textbf{操作路径} & \textbf{预期行为与实现依据}\\\hline
@@ -105,24 +96,24 @@ python manage.py runserver
 另一已登录用户 & 访问他人文章的编辑地址 & 所有权检查在表单处理之前执行；请求重定向到该文章详情，不能更改内容。\\
 超级用户 & \texttt{/admin/} & 可在后台管理文章及作者；该入口用于管理，不替代前台作者权限判断。\\\hline
 \end{longtable}
+\normalsize
 
 核对依据为本机页面运行结果、文章表单操作流程及视图权限逻辑检查；项目当前没有自动化测试用例，后续可把表中的身份场景补充到 \texttt{blogs/tests.py}。
 
-\clearpage
-\section*{运行截图}
-\begin{figure}[H]
+\begin{figure}[htbp]
 \centering
-\begin{minipage}[t]{0.48\textwidth}
-  \centering\includegraphics[width=\linewidth,height=3.15in,keepaspectratio]{figs/01-home.jpg}
-  \small（a）博客首页\par
+\begin{minipage}[t]{0.31\textwidth}
+  \centering\includegraphics[width=\linewidth,height=2.05in,keepaspectratio]{figs/01-home.jpg}
+  \small（a）首页\par
 \end{minipage}\hfill
-\begin{minipage}[t]{0.48\textwidth}
-  \centering\includegraphics[width=\linewidth,height=3.15in,keepaspectratio]{figs/02-home-posts.jpg}
-  \small（b）按时间倒序的文章列表\par
+\begin{minipage}[t]{0.31\textwidth}
+  \centering\includegraphics[width=\linewidth,height=2.05in,keepaspectratio]{figs/02-home-posts.jpg}
+  \small（b）文章列表\par
+\end{minipage}\hfill
+\begin{minipage}[t]{0.31\textwidth}
+  \centering\includegraphics[width=\linewidth,height=2.05in,keepaspectratio]{figs/03-post-detail.jpg}
+  \small（c）文章详情\par
 \end{minipage}
-
-\vspace{0.25in}
-\includegraphics[width=0.42\textwidth,height=3.15in,keepaspectratio]{figs/03-post-detail.jpg}
 \caption{Protected Blog 主要页面运行截图}
 \label{fig:blog-pages}
 \end{figure}
@@ -132,7 +123,7 @@ python manage.py runserver
 
 当前实现使用开发服务器、调试模式和本地 SQLite，仅用于课程演示；配置中的开发密钥不能用于生产环境。上线前应将密钥移出源码、关闭调试、配置正式数据库与 HTTPS，并补充自动化权限测试。项目的 \texttt{blogs/tests.py} 目前仍是空测试占位文件，因此本报告如实区分了手工页面核对与自动化测试，不能将前者说成完整测试覆盖。后续可加入作者权限回归测试、分页、删除确认和富文本内容校验。此次实践表明，页面上隐藏编辑按钮只是交互提示，真正的对象权限必须在服务端的每个写入入口校验。
 
-\newpage
+\clearpage
 \begin{tikzpicture}[remember picture,overlay]\draw[thick] ($(current page.north west)+(2cm,-3cm)$) rectangle ($(current page.south east)+(-2cm,3.5cm)$);\end{tikzpicture}
 \vspace{1cm}\noindent\textbf{指导教师批阅意见：}\vspace{6cm}
 \noindent\textbf{成绩评定：}\vspace{2cm}\\[1cm]
