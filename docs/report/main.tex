@@ -48,9 +48,27 @@ box/.style={draw=green!45!black,rounded corners,fill=green!4,minimum width=2.7cm
 环境为 Python 3.9+、Django 4.2 和 SQLite。项目通过 \texttt{REQUIREMENTS.txt} 管理依赖。进入项目根目录依次执行：\texttt{python3 -m venv .venv}、激活虚拟环境、\texttt{python -m pip install -r REQUIREMENTS.txt}、\texttt{python manage.py migrate}、\texttt{python manage.py seed\_posts}、\texttt{python manage.py createsuperuser}，最后执行 \texttt{python manage.py runserver} 并访问 \texttt{http://127.0.0.1:8000/}。迁移创建数据库表；示例命令准备两篇可公开阅读的样例文章；超级用户密码由运行者交互设置，不写入仓库。
 
 \section{结果与证据}
-运行后首页显示两篇示例文章，并按时间倒序排列；访客可打开详情页。注册并登录后，导航栏提供写作入口，提交有效标题和正文后文章显示在首页。作者本人可在文章详情页进入编辑表单；其他账号直接访问相同编辑地址时会被重定向回详情页。管理后台位于 \texttt{/admin/}。
+运行后首页显示文章列表，并按时间倒序排列；访客可打开详情页。注册并登录后，导航栏提供写作入口，提交有效标题和正文后文章显示在首页。作者本人可在文章详情页进入编辑表单；其他账号直接访问相同编辑地址时会被重定向回详情页。管理后台位于 \texttt{/admin/}。
 
-可复现证据包括：终端启动输出、首页文章列表、登录后的新建表单、文章详情和另一账号访问编辑地址的结果。提交前请在本节末插入自己的运行截图，并确认截图不含密码或个人敏感数据。项目代码与目录说明见仓库 \texttt{README.md}。
+项目运行截图见下页：分别展示博客首页、按时间倒序排列的文章列表和文章详情页。项目代码与目录说明见仓库 \texttt{README.md}。
+
+\clearpage
+\section*{运行截图}
+\begin{figure}[H]
+\centering
+\begin{minipage}[t]{0.48\textwidth}
+  \centering\includegraphics[width=\linewidth,height=3.35in,keepaspectratio]{figs/01-home.jpg}
+  \caption*{图：博客首页}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\textwidth}
+  \centering\includegraphics[width=\linewidth,height=3.35in,keepaspectratio]{figs/02-home-posts.jpg}
+  \caption*{图：文章列表}
+\end{minipage}
+
+\vspace{0.35in}
+\includegraphics[width=0.48\textwidth,height=3.35in,keepaspectratio]{figs/03-post-detail.jpg}
+\caption*{图：文章详情页}
+\end{figure}
 
 \section{分析与反思}
 本项目将“是否登录”和“是否拥有对象”分成两层判断：装饰器阻止匿名写入，所有权比较阻止登录用户跨账号修改。作者字段由服务端设置，不能通过表单伪造。SQLite 与 Django Admin 降低了部署和数据维护成本，适合课程规模的原型。
