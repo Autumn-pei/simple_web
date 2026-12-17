@@ -62,4 +62,4 @@ Blog/
 
 ## 报告
 
-报告 LaTeX 源文件位于 `docs/report/main.tex`。将 `docs/report/` 文件夹上传 Overleaf，并选择 **XeLaTeX** 编译。报告封面姓名、学号、专业等字段请按个人信息填写。
+报告 LaTeX 源文件位于 `docs/report/main.tex`。将 `docs/report/` 文件夹上传 Overleaf，并选择 **XeLaTeX** 编译。报告封面已填写报告人、学号和实验/提交日期；专业字段仍需按本人信息补充。
